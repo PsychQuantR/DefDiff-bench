@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sampler.sh — periodic machine-load sampler for the community benchmark (DefDiff-benchmark#2).
+# sampler.sh — periodic machine-load sampler for the community benchmark (DefDiff-bench#2).
 #
 # Records CPU demand / memory / thermal state while a benchmark run is in flight, so a run taken
 # under background load can be detected after the fact (replication cancels random noise but not

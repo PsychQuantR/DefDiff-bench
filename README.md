@@ -1,4 +1,4 @@
-# DefDiff-benchmark — community differentiation speed benchmark
+# DefDiff-bench — community differentiation speed benchmark
 
 Companion benchmark for [**PsychQuantR/DefDiff**](https://github.com/PsychQuantR/DefDiff). It compares the speed of differentiation systems — DefDiff, numDeriv, and (when installed) PyTorch and JAX — on contributors' own machines, and publishes the results as a community leaderboard.
 

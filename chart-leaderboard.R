@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 ## chart-leaderboard.R
-## Render the community benchmark CSV as bar charts — see DefDiff-benchmark#1.
+## Render the community benchmark CSV as bar charts — see DefDiff-bench#1.
 ##
 ## Two charts by timing stage (the CSV separates startup from steady state via the
 ## `stage` column; we plot two of them):

@@ -1,4 +1,4 @@
-# DefDiff-benchmark — community differentiation benchmark
+# DefDiff-bench — community differentiation benchmark
 #   make leaderboard   # re-parse community-logs/ -> CSV, regenerate README table + charts
 #   make chart         # regenerate the bar charts only (from the existing CSV)
 #

@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 ## run-community-benchmark.R
-## Community differentiation benchmark harness (DefDiff-benchmark repo).
+## Community differentiation benchmark harness (DefDiff-bench repo).
 ## Re-runnable: each invocation is ONE within-machine replicate. It emits
 ## exactly one self-contained JSON run-log (the source of truth) carrying full
 ## provenance plus every measurement, with timing decomposed by stage (build /
