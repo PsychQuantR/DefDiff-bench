@@ -5,25 +5,29 @@
 # under background load can be detected after the fact (replication cancels random noise but not
 # systematic contamination — see issue #2). Record-only; no gating.
 #
-# Usage: sampler.sh <output.jsonl> [cadence_seconds]
+# Usage: sampler.sh <output.jsonl> [cadence_seconds] [parent_pid]
 #   Emits one JSON object per line to <output.jsonl>, every cadence seconds (default 2), until
-#   killed (SIGTERM/SIGINT → clean exit). Each line:
+#   killed (SIGTERM/SIGINT → clean exit) or, when parent_pid is given, until that process is gone.
+#   Each line:
 #     {"t_offset_s":N,"loadavg_1m":N,"loadavg_5m":N,"loadavg_15m":N,
-#      "free_mb":N,"active_mb":N,"wired_mb":N,"compressed_mb":N,"cpu_speed_limit":N|null}
+#      "free_mb":N,"active_mb":N,"wired_mb":N,"compressed_mb":N,"cpu_speed_limit":N}
+#   A reading that could not be taken (tool missing, line absent) is null, never 0.
 #
 # No-sudo, macOS-first. Cheapest signals only (sysctl/vm_stat/pmset are ~instant) so the sampler
 # does not perturb the very measurement it accompanies (Heisenberg).
 
 set -u
 
-OUT="${1:?usage: sampler.sh <output.jsonl> [cadence_seconds]}"
+OUT="${1:?usage: sampler.sh <output.jsonl> [cadence_seconds] [parent_pid]}"
 CADENCE="${2:-2}"
+PARENT_PID="${3:-}"
 
 # Clean exit on signal so the parent's kill produces a graceful stop, not a dangling loop.
 trap 'exit 0' TERM INT
 
-# Page size: Apple Silicon is 16384 (16 KB), NOT 4096. Read it — never hardcode.
-PAGE_SIZE=$(sysctl -n hw.pagesize 2>/dev/null || echo 4096)
+# Page size: Apple Silicon is 16384 (16 KB), NOT 4096. Read it — never hardcode. Unknown → the
+# memory readings are null, because a guessed page size would make them wrong by a factor of 4.
+PAGE_SIZE=$(sysctl -n hw.pagesize 2>/dev/null)
 
 t0=$(date +%s)
 
@@ -35,10 +39,10 @@ read_mem_mb() {
     /Pages active:/                { gsub(/\./,"",$3); active=$3 }
     /Pages wired down:/            { gsub(/\./,"",$4); wired=$4 }
     /Pages occupied by compressor:/{ gsub(/\./,"",$5); comp=$5 }
-    END {
-      mb = ps / 1048576.0
-      printf "%.1f %.1f %.1f %.1f", free*mb, active*mb, wired*mb, comp*mb
-    }'
+    function mb(pages) {
+      return (pages == "" || ps == "") ? "null" : sprintf("%.1f", pages * ps / 1048576.0)
+    }
+    END { print mb(free), mb(active), mb(wired), mb(comp) }'
 }
 
 # CPU_Speed_Limit from pmset -g therm. Absent line (common when NOT throttled) → empty → null.
@@ -47,6 +51,9 @@ read_speed_limit() {
 }
 
 while :; do
+  # The parent stops us with SIGTERM; if it ended without doing so, stop here instead of running on.
+  if [ -n "$PARENT_PID" ] && ! kill -0 "$PARENT_PID" 2>/dev/null; then exit 0; fi
+
   now=$(date +%s)
   t_offset=$(( now - t0 ))
 
@@ -58,8 +65,8 @@ while :; do
   if [ -z "$speed" ]; then speed_json="null"; else speed_json="$speed"; fi
 
   printf '{"t_offset_s":%d,"loadavg_1m":%s,"loadavg_5m":%s,"loadavg_15m":%s,"free_mb":%s,"active_mb":%s,"wired_mb":%s,"compressed_mb":%s,"cpu_speed_limit":%s}\n' \
-    "$t_offset" "${l1:-0}" "${l5:-0}" "${l15:-0}" \
-    "${free_mb:-0}" "${active_mb:-0}" "${wired_mb:-0}" "${comp_mb:-0}" "$speed_json" \
+    "$t_offset" "${l1:-null}" "${l5:-null}" "${l15:-null}" \
+    "${free_mb:-null}" "${active_mb:-null}" "${wired_mb:-null}" "${comp_mb:-null}" "$speed_json" \
     >> "$OUT"
 
   sleep "$CADENCE"
