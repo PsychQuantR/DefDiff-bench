@@ -111,10 +111,14 @@ done
 R CMD INSTALL --library="$TMP/lib" "$TMP"/src/* > "$TMP/install.txt" 2>&1 ||
   { cat "$TMP/install.txt"; exit 1; }
 
-harness() { # <name> <tool dir>: the run's temp files go to $TMP/<name>, its log to $TMP/<name>-out
-  mkdir -p "$TMP/$1"
-  TMPDIR="$TMP/$1" PATH="$2:$PATH" R_LIBS="$TMP/lib${R_LIBS:+:$R_LIBS}" \
-    Rscript run-community-benchmark.R --quick --reps 5 --out "$TMP/$1-out" > "$TMP/$1.txt" 2>&1
+# <name> <tool dir> [Rscript arguments, default: the harness script]
+# The run's temp files go to $TMP/<name>, its log to $TMP/<name>-out.
+harness() {
+  local name="$1" tools="$2"; shift 2
+  [ $# -gt 0 ] || set -- run-community-benchmark.R
+  mkdir -p "$TMP/$name"
+  TMPDIR="$TMP/$name" PATH="$tools:$PATH" R_LIBS="$TMP/lib${R_LIBS:+:$R_LIBS}" \
+    Rscript "$@" --quick --reps 5 --out "$TMP/$name-out" > "$TMP/$name.txt" 2>&1
 }
 
 ok "the harness completes" harness run "$TMP/tools"
@@ -122,6 +126,15 @@ ok "no sampler is left after a normal run" no_sampler_left "sampler.sh .*$TMP/ru
 ok "the run-log has the load readings" json_check "$(echo "$TMP"/run-out/*.json)" \
   'length(x$meta$load$samples) >= 1L && x$meta$load$summary$loadavg_1m_median == 1.5 &&
      x$meta$load$summary$free_mb_min == 10 && x$meta$load$summary$throttled_ever'
+
+# Here the R session outlives the run, so the sampler cannot end because its parent is gone: only
+# the kill by PID stops it. pgrep returns 1 when nothing matches.
+ok "the run stops its sampler and deletes the temp file" harness live "$TMP/tools" -e '
+  source("run-community-benchmark.R")
+  Sys.sleep(4)
+  pattern <- paste0("sampler[.]sh .*", basename(load_tmp))
+  left <- system2("pgrep", c("-f", shQuote(pattern)), stdout = FALSE)
+  quit(status = left != 1L || file.exists(load_tmp))'
 
 ok "the harness completes without the load tools" harness bare "$TMP/no-tools"
 ok "unavailable readings are null in the run-log" json_check "$(echo "$TMP"/bare-out/*.json)" \

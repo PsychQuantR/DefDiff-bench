@@ -11,7 +11,8 @@
 #   Each line:
 #     {"t_offset_s":N,"loadavg_1m":N,"loadavg_5m":N,"loadavg_15m":N,
 #      "free_mb":N,"active_mb":N,"wired_mb":N,"compressed_mb":N,"cpu_speed_limit":N}
-#   A reading that could not be taken (tool missing, line absent) is null, never 0.
+#   A reading that could not be taken (tool missing, line absent) is null, never 0. For
+#   cpu_speed_limit an absent line is the usual case and means: not throttled.
 #
 # No-sudo, macOS-first. Cheapest signals only (sysctl/vm_stat/pmset are ~instant) so the sampler
 # does not perturb the very measurement it accompanies (Heisenberg).
