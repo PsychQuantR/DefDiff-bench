@@ -36,7 +36,7 @@ analyze-community-benchmark.R  ->  lme4 mixed model (lm fallback < 5 machines)
 
 `make leaderboard` runs the parse + render steps via the DefDiff package API. `Rscript analyze-community-benchmark.R` fits the mixed-effects model over the accumulated CSV.
 
-Each run also records the machine's load during the run (CPU load average, free memory, thermal throttle) — sampled every ~2s by `sampler.sh` and stored in the run-log's `meta.load` (provenance only; not flattened into the CSV or leaderboard). Replication cancels random timing noise, but a run taken under heavy background load is biased the same way every replicate; `meta.load` lets such a run be spotted and excluded after the fact.
+Each run also records the machine's load during the run (CPU load average, free memory, thermal throttle) — sampled every ~2s by `sampler.sh` and stored in the run-log's `meta.load` (provenance only; not flattened into the CSV or leaderboard). A reading whose tool is unavailable is stored as `null`; `cpu_speed_limit` is also `null` when macOS reports no limit, the usual case for a run that is not throttled. Replication cancels random timing noise, but a run taken under heavy background load is biased the same way every replicate; `meta.load` lets such a run be spotted and excluded after the fact.
 
 ## Leaderboard
 
